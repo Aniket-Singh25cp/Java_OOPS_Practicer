@@ -186,6 +186,152 @@ const challengeTests = {
         action: '{ MessageChannel channel = new PushChannel(); return AlertService.dispatch(channel, "device-42", "Review PR"); }'
       }
     ]
+  },
+  "OOP-312": {
+    cases: [
+      {
+        id: "bank-deposit",
+        name: "Deposit updates the balance",
+        input: 'new BankAccount("Nia", 100); deposit(50)',
+        expected: "150",
+        action: '{ BankAccount account = new BankAccount("Nia", 100); account.deposit(50); return account.getBalance(); }'
+      },
+      {
+        id: "bank-overdraft-preserves-balance",
+        name: "Overdraft reports available funds",
+        input: 'new BankAccount("Omar", 80); withdraw(120)',
+        expected: "Insufficient funds: requested=120, available=80 | balance=80",
+        action: '{ BankAccount account = new BankAccount("Omar", 80); try { account.withdraw(120); return "No exception"; } catch (InsufficientFundsException error) { return error.getMessage() + " | balance=" + account.getBalance(); } catch (BankingException error) { return error.getClass().getSimpleName() + ": " + error.getMessage(); } }'
+      },
+      {
+        id: "bank-invalid-deposit",
+        name: "Non-positive deposit is rejected",
+        input: "deposit(0)",
+        expected: "Amount must be positive: 0",
+        action: '{ try { new BankAccount("Nia", 100).deposit(0); return "No exception"; } catch (BankingException error) { return error.getMessage(); } }'
+      },
+      {
+        id: "bank-invalid-withdrawal-preserves-balance",
+        name: "Invalid withdrawal leaves balance unchanged",
+        input: "withdraw(-4)",
+        expected: "Amount must be positive: -4 | balance=100",
+        action: '{ BankAccount account = new BankAccount("Nia", 100); try { account.withdraw(-4); return "No exception"; } catch (BankingException error) { return error.getMessage() + " | balance=" + account.getBalance(); } }'
+      }
+    ]
+  },
+  "OOP-313": {
+    cases: [
+      {
+        id: "vehicle-electric-polymorphism",
+        name: "Electric quote through base type",
+        input: 'Vehicle v = new ElectricCar("EV-21", 100, 200, 60); v.quote()',
+        expected: "EV-21 ELECTRIC 282",
+        action: '{ Vehicle vehicle = new ElectricCar("EV-21", 100, 200, 60); return vehicle.quote(); }'
+      },
+      {
+        id: "vehicle-van-polymorphism",
+        name: "Delivery quote through base type",
+        input: 'Vehicle v = new DeliveryVan("VAN-4", 200, 400, 30); v.quote()',
+        expected: "VAN-4 DELIVERY 354",
+        action: '{ Vehicle vehicle = new DeliveryVan("VAN-4", 200, 400, 30); return vehicle.quote(); }'
+      },
+      {
+        id: "vehicle-integer-engine-surcharge",
+        name: "Engine surcharge uses integer division",
+        input: 'new ElectricCar("EV-0", 0, 99, 20).dailyRate()',
+        expected: "60",
+        action: '{ return new ElectricCar("EV-0", 0, 99, 20).dailyRate(); }'
+      }
+    ]
+  },
+  "OOP-314": {
+    cases: [
+      {
+        id: "payroll-fixed-payslip",
+        name: "Fixed-pay payslip",
+        input: 'new FixedPayMember(4, "Sana", 45000, 2000).payslip()',
+        expected: "4 Sana FIXED 47000",
+        action: '{ return new FixedPayMember(4, "Sana", 45000, 2000).payslip(); }'
+      },
+      {
+        id: "payroll-shift-overtime",
+        name: "Double-time hours after threshold",
+        input: 'new ShiftPayMember(52, "Kai", 100, 165).monthlyPay()',
+        expected: "17000",
+        action: '{ return new ShiftPayMember(52, "Kai", 100, 165).monthlyPay(); }'
+      },
+      {
+        id: "payroll-commission-round-down",
+        name: "Commission uses integer arithmetic",
+        input: "new SalesPayMember(9, \"Ira\", 99999, 350).monthlyPay()",
+        expected: "3499",
+        action: '{ return new SalesPayMember(9, "Ira", 99999, 350).monthlyPay(); }'
+      },
+      {
+        id: "payroll-polymorphic-total",
+        name: "Mixed payroll total",
+        input: "sum fixed, shift, and sales members",
+        expected: "70000",
+        action: '{ PayrollMember[] members = { new FixedPayMember(1, "Mina", 45000, 2000), new ShiftPayMember(2, "Noah", 100, 165), new SalesPayMember(3, "Ira", 120000, 500) }; return PayrollReport.total(members); }'
+      }
+    ]
+  },
+  "OOP-315": {
+    cases: [
+      {
+        id: "rank-score-order",
+        name: "Higher scores rank first",
+        input: "rank scores 91, 96, and 91",
+        expected: "1:3:Ash:96|2:5:Cal:91|3:9:Bea:91",
+        action: '{ return RankBoard.format(java.util.Arrays.asList(new RankStudent(9, "Bea", 91), new RankStudent(3, "Ash", 96), new RankStudent(5, "Cal", 91))); }'
+      },
+      {
+        id: "rank-tie-by-roll-number",
+        name: "Equal scores use ascending roll number",
+        input: "rank two students tied at 88",
+        expected: "1:2:Jo:88|2:8:Lee:88",
+        action: '{ return RankBoard.format(java.util.Arrays.asList(new RankStudent(8, "Lee", 88), new RankStudent(2, "Jo", 88))); }'
+      },
+      {
+        id: "rank-does-not-mutate-input",
+        name: "Formatting leaves source order unchanged",
+        input: "format an unsorted list and inspect its first entry",
+        expected: "9",
+        action: '{ List<RankStudent> students = new ArrayList<>(java.util.Arrays.asList(new RankStudent(9, "Bea", 91), new RankStudent(3, "Ash", 96))); RankBoard.format(students); return students.get(0).getRollNumber(); }'
+      }
+    ]
+  },
+  "OOP-316": {
+    cases: [
+      {
+        id: "library-successful-loan",
+        name: "Checkout decrements available copies",
+        input: 'new BookLoan("Dune", 2); borrow(14)',
+        expected: "1",
+        action: '{ BookLoan book = new BookLoan("Dune", 2); book.borrow(14); return book.getAvailableCopies(); }'
+      },
+      {
+        id: "library-no-copies",
+        name: "Unavailable title reports its name",
+        input: 'new BookLoan("CleanCode", 0); borrow(7)',
+        expected: "No copy available: CleanCode | copies=0",
+        action: '{ BookLoan book = new BookLoan("CleanCode", 0); try { book.borrow(7); return "No exception"; } catch (NoCopiesAvailableException error) { return error.getMessage() + " | copies=" + book.getAvailableCopies(); } catch (LibraryException error) { return error.getClass().getSimpleName() + ": " + error.getMessage(); } }'
+      },
+      {
+        id: "library-invalid-period-first",
+        name: "Loan duration is checked before inventory",
+        input: 'new BookLoan("CleanCode", 0); borrow(31)',
+        expected: "Loan period must be 1..30 days: 31 | copies=0",
+        action: '{ BookLoan book = new BookLoan("CleanCode", 0); try { book.borrow(31); return "No exception"; } catch (LibraryException error) { return error.getMessage() + " | copies=" + book.getAvailableCopies(); } }'
+      },
+      {
+        id: "library-return-capped",
+        name: "Returns never exceed total copies",
+        input: 'new BookLoan("Dune", 1); returnCopy() twice',
+        expected: "1",
+        action: '{ BookLoan book = new BookLoan("Dune", 1); book.returnCopy(); book.returnCopy(); return book.getAvailableCopies(); }'
+      }
+    ]
   }
 };
 

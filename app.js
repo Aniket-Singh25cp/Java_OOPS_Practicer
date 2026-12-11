@@ -319,6 +319,218 @@ const coding = [
       { test: /^\s*public\s+(?:interface|class)\s+(?:MessageChannel|EmailChannel|PushChannel|AlertService)\b/m, negate: true, message: "Keep every top-level type package-private; remove public." }
     ],
     solution: `interface MessageChannel {\n    String render(String destination, String message);\n}\n\nclass EmailChannel implements MessageChannel {\n    @Override\n    public String render(String destination, String message) {\n        return "EMAIL|" + destination + "|" + message;\n    }\n}\n\nclass PushChannel implements MessageChannel {\n    @Override\n    public String render(String destination, String message) {\n        return "PUSH|" + destination + "|" + message;\n    }\n}\n\nclass AlertService {\n    public static String dispatch(MessageChannel channel, String destination, String message) {\n        return channel.render(destination, message);\n    }\n}`
+  },
+  {
+    id: "OOP-312", difficulty: "Medium", points: 100,
+    topic: "Exceptions", title: "Bank Account: Safe Transactions",
+    tags: ["oop", "exceptions", "custom-exceptions", "encapsulation"],
+    prompt: "Build a bank account that protects its balance. Valid deposits and withdrawals update the account, while invalid amounts and overdrafts raise different checked exceptions without changing the balance.",
+    requirements: [
+      "Create package-private checked BankingException with a public message constructor that calls super(message).",
+      "Create InvalidTransactionException extending BankingException; its constructor accepts a long amount and formats the message as \"Amount must be positive: \" followed by that amount.",
+      "Create InsufficientFundsException extending BankingException; its constructor accepts requested and available balances and reports both in its message.",
+      "Create package-private BankAccount with private String owner and private long balance, a public constructor, and public getBalance().",
+      "Add public deposit(long amount) throws BankingException. Reject amount <= 0 with InvalidTransactionException; otherwise add it to balance.",
+      "Add public withdraw(long amount) throws BankingException. Reject non-positive amounts first, then overdrafts; only subtract after both validations pass."
+    ],
+    constraints: [
+      "Keep all top-level types package-private.",
+      "The opening balance and each transaction amount are within 0..1,000,000,000."
+    ],
+    examples: [
+      { input: 'new BankAccount("Nia", 100); deposit(50); getBalance()', output: "150" },
+      { input: 'new BankAccount("Omar", 80); withdraw(120)', output: "Insufficient funds: requested=120, available=80; balance remains 80" }
+    ],
+    hint: "Validate before mutating state. Catch the specific checked exception in the test harness to confirm the right failure path was used.",
+    starter: `class BankingException /* extend Exception */ {\n    // Add a message constructor.\n}\n\nclass InvalidTransactionException /* extend BankingException */ {\n    // Add a constructor that receives the rejected amount.\n}\n\nclass InsufficientFundsException /* extend BankingException */ {\n    // Add a constructor that receives requested and available amounts.\n}\n\nclass BankAccount {\n    // Add owner, balance, deposit(), withdraw(), and getBalance().\n}`,
+    checks: [
+      { test: /class\s+BankingException\s+extends\s+Exception/, message: "Make BankingException extend Exception so callers must handle it." },
+      { test: /public\s+BankingException\s*\(\s*String\s+message\s*\)[\s\S]*?super\s*\(\s*message\s*\)/, message: "Add the public message constructor and forward it to Exception." },
+      { test: /class\s+InvalidTransactionException\s+extends\s+BankingException/, message: "Make InvalidTransactionException extend BankingException." },
+      { test: /public\s+InvalidTransactionException\s*\(\s*long\s+amount\s*\)[\s\S]*?"Amount must be positive: "\s*\+\s*amount/, message: "Format InvalidTransactionException with the rejected amount." },
+      { test: /class\s+InsufficientFundsException\s+extends\s+BankingException/, message: "Make InsufficientFundsException extend BankingException." },
+      { test: /"Insufficient funds: requested="\s*\+\s*requested\s*\+\s*", available="\s*\+\s*available/, message: "Include requested and available values in the overdraft message." },
+      { test: /private\s+String\s+owner\s*;[\s\S]*private\s+long\s+balance\s*;/, message: "Keep the account owner and balance in private instance fields." },
+      { test: /public\s+BankAccount\s*\(\s*String\s+owner\s*,\s*long\s+openingBalance\s*\)/, message: "Add BankAccount(String owner, long openingBalance)." },
+      { test: /public\s+long\s+getBalance\s*\(\s*\)/, message: "Add the public getBalance() accessor." },
+      { test: /public\s+void\s+deposit\s*\(\s*long\s+amount\s*\)\s*throws\s+BankingException/, message: "Declare deposit(long) with the checked BankingException." },
+      { test: /deposit\s*\([\s\S]*?if\s*\(\s*amount\s*<=\s*0\s*\)[\s\S]*?throw\s+new\s+InvalidTransactionException\s*\(\s*amount\s*\)[\s\S]*?balance\s*\+=\s*amount/, message: "Reject non-positive deposits before adding to balance." },
+      { test: /public\s+void\s+withdraw\s*\(\s*long\s+amount\s*\)\s*throws\s+BankingException/, message: "Declare withdraw(long) with the checked BankingException." },
+      { test: /withdraw\s*\([\s\S]*?if\s*\(\s*amount\s*<=\s*0\s*\)[\s\S]*?throw\s+new\s+InvalidTransactionException\s*\(\s*amount\s*\)[\s\S]*?if\s*\(\s*amount\s*>\s*balance\s*\)[\s\S]*?throw\s+new\s+InsufficientFundsException\s*\(\s*amount\s*,\s*balance\s*\)[\s\S]*?balance\s*-=\s*amount/, message: "Validate amount and available funds before changing the balance." },
+      { test: /^\s*public\s+(?:class|interface)\s+(?:BankingException|InvalidTransactionException|InsufficientFundsException|BankAccount)\b/m, negate: true, message: "Keep every top-level type package-private." }
+    ],
+    solution: `class BankingException extends Exception {\n    public BankingException(String message) {\n        super(message);\n    }\n}\n\nclass InvalidTransactionException extends BankingException {\n    public InvalidTransactionException(long amount) {\n        super("Amount must be positive: " + amount);\n    }\n}\n\nclass InsufficientFundsException extends BankingException {\n    public InsufficientFundsException(long requested, long available) {\n        super("Insufficient funds: requested=" + requested + ", available=" + available);\n    }\n}\n\nclass BankAccount {\n    private String owner;\n    private long balance;\n\n    public BankAccount(String owner, long openingBalance) {\n        this.owner = owner;\n        this.balance = openingBalance;\n    }\n\n    public long getBalance() {\n        return balance;\n    }\n\n    public void deposit(long amount) throws BankingException {\n        if (amount <= 0) {\n            throw new InvalidTransactionException(amount);\n        }\n        balance += amount;\n    }\n\n    public void withdraw(long amount) throws BankingException {\n        if (amount <= 0) {\n            throw new InvalidTransactionException(amount);\n        }\n        if (amount > balance) {\n            throw new InsufficientFundsException(amount, balance);\n        }\n        balance -= amount;\n    }\n}`
+  },
+  {
+    id: "OOP-313", difficulty: "Medium", points: 100,
+    topic: "Inheritance", title: "Vehicle Registry: Rental Quotes",
+    tags: ["oop", "inheritance", "abstract-class", "method-overriding", "runtime-polymorphism"],
+    prompt: "Model a small rental fleet with a shared vehicle contract, a motor-vehicle middle layer, and two specialized vehicle types. A registry should be able to quote a daily price through a base-class reference.",
+    requirements: [
+      "Create abstract package-private Vehicle with private String registration and private long baseRate, a public constructor, abstract getType(), and public dailyRate().",
+      "Add public final quote() to Vehicle; return registration, getType(), and dailyRate() separated by spaces.",
+      "Create abstract MotorVehicle extends Vehicle with private int engineCC. Its dailyRate() adds engineCC / 100 to the base rate.",
+      "Create ElectricCar extends MotorVehicle with private int batteryKwh; its rate adds batteryKwh * 3L to the inherited motor rate and its type is \"ELECTRIC\".",
+      "Create DeliveryVan extends MotorVehicle with private int cargoUnits; its rate adds cargoUnits * 5L and its type is \"DELIVERY\".",
+      "Call super constructors correctly and keep all top-level classes package-private."
+    ],
+    constraints: [
+      "Rates, engine sizes, battery capacities, and cargo units are non-negative.",
+      "Integer division is used for engineCC / 100."
+    ],
+    examples: [
+      { input: 'Vehicle v = new ElectricCar("EV-21", 100, 200, 60); v.quote()', output: "EV-21 ELECTRIC 282" },
+      { input: 'Vehicle v = new DeliveryVan("VAN-4", 200, 400, 30); v.quote()', output: "VAN-4 DELIVERY 354" }
+    ],
+    hint: "Keep each surcharge in the class that owns that field. Calling super.dailyRate() lets the child add its own cost without duplicating the base calculation.",
+    starter: `abstract class Vehicle {\n    // Add shared fields, constructor, getType(), dailyRate(), and quote().\n}\n\nabstract class MotorVehicle extends Vehicle {\n    // Add engineCC and the engine surcharge.\n}\n\nclass ElectricCar extends MotorVehicle {\n    // Add batteryKwh, type, and electric rate.\n}\n\nclass DeliveryVan extends MotorVehicle {\n    // Add cargoUnits, type, and delivery rate.\n}`,
+    checks: [
+      { test: /abstract\s+class\s+Vehicle\b/, message: "Declare Vehicle as an abstract base class." },
+      { test: /private\s+String\s+registration\s*;[\s\S]*private\s+long\s+baseRate\s*;/, message: "Add private registration and baseRate fields to Vehicle." },
+      { test: /public\s+Vehicle\s*\(\s*String\s+registration\s*,\s*long\s+baseRate\s*\)/, message: "Add the required Vehicle constructor." },
+      { test: /public\s+abstract\s+String\s+getType\s*\(\s*\)\s*;/, message: "Declare abstract getType() in Vehicle." },
+      { test: /public\s+long\s+dailyRate\s*\(\s*\)/, message: "Add the base dailyRate() implementation." },
+      { test: /public\s+final\s+String\s+quote\s*\(\s*\)[\s\S]*registration[\s\S]*getType\s*\(\s*\)[\s\S]*dailyRate\s*\(\s*\)/, message: "Build quote() from registration, dynamic type, and dynamic rate." },
+      { test: /abstract\s+class\s+MotorVehicle\s+extends\s+Vehicle/, message: "Add the abstract MotorVehicle inheritance layer." },
+      { test: /private\s+int\s+engineCC\s*;/, message: "Store engineCC privately in MotorVehicle." },
+      { test: /MotorVehicle\s*\([\s\S]*?super\s*\(\s*registration\s*,\s*baseRate\s*\)/, message: "Forward registration and baseRate from MotorVehicle to Vehicle." },
+      { test: /public\s+long\s+dailyRate\s*\(\s*\)[\s\S]*?super\.dailyRate\s*\(\s*\)\s*\+\s*engineCC\s*\/\s*100/, message: "Add the integer engine surcharge to the inherited daily rate." },
+      { test: /class\s+ElectricCar\s+extends\s+MotorVehicle/, message: "Make ElectricCar extend MotorVehicle." },
+      { test: /private\s+int\s+batteryKwh\s*;[\s\S]*return\s+"ELECTRIC"/, message: "Add ElectricCar battery capacity and its ELECTRIC type." },
+      { test: /ElectricCar\s*\([\s\S]*?super\s*\(\s*registration\s*,\s*baseRate\s*,\s*engineCC\s*\)/, message: "Forward the shared motor details from the ElectricCar constructor." },
+      { test: /class\s+DeliveryVan\s+extends\s+MotorVehicle/, message: "Make DeliveryVan extend MotorVehicle." },
+      { test: /private\s+int\s+cargoUnits\s*;[\s\S]*return\s+"DELIVERY"/, message: "Add DeliveryVan cargo units and its DELIVERY type." },
+      { test: /DeliveryVan\s*\([\s\S]*?super\s*\(\s*registration\s*,\s*baseRate\s*,\s*engineCC\s*\)/, message: "Forward the shared motor details from the DeliveryVan constructor." },
+      { test: /return\s+super\.dailyRate\s*\(\s*\)\s*\+\s*batteryKwh\s*\*\s*3L/, message: "Add the battery surcharge to the inherited ElectricCar rate." },
+      { test: /return\s+super\.dailyRate\s*\(\s*\)\s*\+\s*cargoUnits\s*\*\s*5L/, message: "Add the cargo surcharge to the inherited DeliveryVan rate." },
+      { test: /^\s*public\s+(?:abstract\s+)?class\s+(?:Vehicle|MotorVehicle|ElectricCar|DeliveryVan)\b/m, negate: true, message: "Keep all vehicle types package-private." }
+    ],
+    solution: `abstract class Vehicle {\n    private String registration;\n    private long baseRate;\n\n    public Vehicle(String registration, long baseRate) {\n        this.registration = registration;\n        this.baseRate = baseRate;\n    }\n\n    public abstract String getType();\n\n    public long dailyRate() {\n        return baseRate;\n    }\n\n    public final String quote() {\n        return registration + " " + getType() + " " + dailyRate();\n    }\n}\n\nabstract class MotorVehicle extends Vehicle {\n    private int engineCC;\n\n    public MotorVehicle(String registration, long baseRate, int engineCC) {\n        super(registration, baseRate);\n        this.engineCC = engineCC;\n    }\n\n    @Override\n    public long dailyRate() {\n        return super.dailyRate() + engineCC / 100;\n    }\n}\n\nclass ElectricCar extends MotorVehicle {\n    private int batteryKwh;\n\n    public ElectricCar(String registration, long baseRate, int engineCC, int batteryKwh) {\n        super(registration, baseRate, engineCC);\n        this.batteryKwh = batteryKwh;\n    }\n\n    @Override\n    public String getType() {\n        return "ELECTRIC";\n    }\n\n    @Override\n    public long dailyRate() {\n        return super.dailyRate() + batteryKwh * 3L;\n    }\n}\n\nclass DeliveryVan extends MotorVehicle {\n    private int cargoUnits;\n\n    public DeliveryVan(String registration, long baseRate, int engineCC, int cargoUnits) {\n        super(registration, baseRate, engineCC);\n        this.cargoUnits = cargoUnits;\n    }\n\n    @Override\n    public String getType() {\n        return "DELIVERY";\n    }\n\n    @Override\n    public long dailyRate() {\n        return super.dailyRate() + cargoUnits * 5L;\n    }\n}`
+  },
+  {
+    id: "OOP-314", difficulty: "Medium", points: 100,
+    topic: "Polymorphism", title: "Employee Payroll: Monthly Summary",
+    tags: ["oop", "inheritance", "abstract-class", "overriding", "polymorphism"],
+    prompt: "Create a payroll model where fixed-pay, shift, and sales staff calculate monthly earnings differently. The payroll report should process a mixed array through the shared employee type.",
+    requirements: [
+      "Create abstract package-private PayrollMember with private int id and private String name, a public constructor, public getters, abstract monthlyPay() and payType(), and final payslip().",
+      "FixedPayMember extends PayrollMember and stores fixedPay plus allowance; monthlyPay() returns their sum and payType() returns \"FIXED\".",
+      "ShiftPayMember extends PayrollMember and stores hourlyRate and hoursWorked. Pay straight time through 160 hours and double time for each additional hour; type is \"SHIFT\".",
+      "SalesPayMember extends PayrollMember and stores sales and commissionBasisPoints. Pay is sales * commissionBasisPoints / 10000 using long integer arithmetic; type is \"SALES\".",
+      "PayrollReport.total(PayrollMember[] members) returns the sum of monthlyPay() using polymorphic calls.",
+      "Keep all top-level types package-private and override the shared methods publicly."
+    ],
+    constraints: [
+      "Names are single words; all monetary inputs are non-negative.",
+      "hoursWorked is at most 300, sales at most 1,000,000,000, and commissionBasisPoints is between 0 and 2,000."
+    ],
+    examples: [
+      { input: 'new ShiftPayMember(52, "Kai", 100, 165).payslip()', output: "52 Kai SHIFT 17000" },
+      { input: 'PayrollReport.total(mixedPayroll)', output: "70000" }
+    ],
+    hint: "Store mixed employees in a PayrollMember array. Avoid type checks in PayrollReport; call monthlyPay() on each member.",
+    starter: `abstract class PayrollMember {\n    // Add shared identity, getters, and abstract pay methods.\n}\n\nclass FixedPayMember extends PayrollMember {\n    // Add fixed pay and allowance.\n}\n\nclass ShiftPayMember extends PayrollMember {\n    // Add hourly pay and overtime.\n}\n\nclass SalesPayMember extends PayrollMember {\n    // Add sales commission.\n}\n\nclass PayrollReport {\n    // Sum a PayrollMember array.\n}`,
+    checks: [
+      { test: /abstract\s+class\s+PayrollMember\b/, message: "Declare PayrollMember as an abstract base class." },
+      { test: /private\s+int\s+id\s*;[\s\S]*private\s+String\s+name\s*;/, message: "Add private id and name fields to PayrollMember." },
+      { test: /public\s+PayrollMember\s*\(\s*int\s+id\s*,\s*String\s+name\s*\)/, message: "Add the required PayrollMember constructor." },
+      { test: /public\s+int\s+getId\s*\(\s*\)[\s\S]*public\s+String\s+getName\s*\(\s*\)/, message: "Add public getId() and getName() methods." },
+      { test: /public\s+abstract\s+long\s+monthlyPay\s*\(\s*\)\s*;/, message: "Declare abstract long monthlyPay() in PayrollMember." },
+      { test: /public\s+abstract\s+String\s+payType\s*\(\s*\)\s*;/, message: "Declare abstract String payType() in PayrollMember." },
+      { test: /public\s+final\s+String\s+payslip\s*\(\s*\)[\s\S]*getId\s*\(\s*\)[\s\S]*getName\s*\(\s*\)[\s\S]*payType\s*\(\s*\)[\s\S]*monthlyPay\s*\(\s*\)/, message: "Build the final payslip from identity, dynamic type, and dynamic pay." },
+      { test: /class\s+FixedPayMember\s+extends\s+PayrollMember/, message: "Make FixedPayMember extend PayrollMember." },
+      { test: /private\s+long\s+fixedPay\s*;[\s\S]*private\s+long\s+allowance\s*;/, message: "Store fixedPay and allowance in FixedPayMember." },
+      { test: /return\s+fixedPay\s*\+\s*allowance/, message: "Calculate fixed monthly pay as fixedPay plus allowance." },
+      { test: /class\s+ShiftPayMember\s+extends\s+PayrollMember/, message: "Make ShiftPayMember extend PayrollMember." },
+      { test: /private\s+long\s+hourlyRate\s*;[\s\S]*private\s+int\s+hoursWorked\s*;/, message: "Store hourlyRate and hoursWorked in ShiftPayMember." },
+      { test: /hoursWorked\s*<=\s*160[\s\S]*hourlyRate\s*\*\s*160[\s\S]*hoursWorked\s*-\s*160[\s\S]*\*\s*2L/, message: "Pay straight time through 160 hours and double time beyond it." },
+      { test: /class\s+SalesPayMember\s+extends\s+PayrollMember/, message: "Make SalesPayMember extend PayrollMember." },
+      { test: /private\s+long\s+sales\s*;[\s\S]*private\s+int\s+commissionBasisPoints\s*;/, message: "Store sales and commissionBasisPoints in SalesPayMember." },
+      { test: /sales\s*\*\s*commissionBasisPoints\s*\/\s*10000/, message: "Calculate commission with long integer arithmetic over 10000 basis points." },
+      { test: /class\s+PayrollReport\b/, message: "Declare PayrollReport." },
+      { test: /public\s+static\s+long\s+total\s*\(\s*PayrollMember\[\]\s+members\s*\)/, message: "Add the required PayrollReport.total(PayrollMember[]) method." },
+      { test: /total\s*\([\s\S]*for\s*\([\s\S]*PayrollMember[\s\S]*monthlyPay\s*\(\s*\)/, message: "Sum pay through the PayrollMember type without checking concrete classes." },
+      { test: /^\s*public\s+(?:abstract\s+)?class\s+(?:PayrollMember|FixedPayMember|ShiftPayMember|SalesPayMember|PayrollReport)\b/m, negate: true, message: "Keep all payroll types package-private." }
+    ],
+    solution: `abstract class PayrollMember {\n    private int id;\n    private String name;\n\n    public PayrollMember(int id, String name) {\n        this.id = id;\n        this.name = name;\n    }\n\n    public int getId() {\n        return id;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public abstract long monthlyPay();\n    public abstract String payType();\n\n    public final String payslip() {\n        return getId() + " " + getName() + " " + payType() + " " + monthlyPay();\n    }\n}\n\nclass FixedPayMember extends PayrollMember {\n    private long fixedPay;\n    private long allowance;\n\n    public FixedPayMember(int id, String name, long fixedPay, long allowance) {\n        super(id, name);\n        this.fixedPay = fixedPay;\n        this.allowance = allowance;\n    }\n\n    public long monthlyPay() {\n        return fixedPay + allowance;\n    }\n\n    public String payType() {\n        return "FIXED";\n    }\n}\n\nclass ShiftPayMember extends PayrollMember {\n    private long hourlyRate;\n    private int hoursWorked;\n\n    public ShiftPayMember(int id, String name, long hourlyRate, int hoursWorked) {\n        super(id, name);\n        this.hourlyRate = hourlyRate;\n        this.hoursWorked = hoursWorked;\n    }\n\n    public long monthlyPay() {\n        if (hoursWorked <= 160) {\n            return hourlyRate * hoursWorked;\n        }\n        return hourlyRate * 160 + hourlyRate * (hoursWorked - 160) * 2L;\n    }\n\n    public String payType() {\n        return "SHIFT";\n    }\n}\n\nclass SalesPayMember extends PayrollMember {\n    private long sales;\n    private int commissionBasisPoints;\n\n    public SalesPayMember(int id, String name, long sales, int commissionBasisPoints) {\n        super(id, name);\n        this.sales = sales;\n        this.commissionBasisPoints = commissionBasisPoints;\n    }\n\n    public long monthlyPay() {\n        return sales * commissionBasisPoints / 10000;\n    }\n\n    public String payType() {\n        return "SALES";\n    }\n}\n\nclass PayrollReport {\n    public static long total(PayrollMember[] members) {\n        long total = 0;\n        for (PayrollMember member : members) {\n            total += member.monthlyPay();\n        }\n        return total;\n    }\n}`
+  },
+  {
+    id: "OOP-315", difficulty: "Medium", points: 100,
+    topic: "Polymorphism", title: "Student Rank List: Custom Sorting",
+    tags: ["oop", "comparable", "collections", "custom-sorting"],
+    prompt: "Rank a class roster by assessment score, with a deterministic tie-break on roll number. The ranking method should sort a copy so displaying ranks never reorders the caller's collection.",
+    requirements: [
+      "Create package-private RankStudent implementing Comparable<RankStudent>, with private rollNumber, name, and score fields, a public constructor, and public getters.",
+      "compareTo() orders students by score descending; students with equal scores are ordered by rollNumber ascending.",
+      "Create package-private RankBoard with public static format(List<RankStudent> students).",
+      "RankBoard.format() sorts a new ArrayList copy and returns rows as rank:rollNumber:name:score, joined by |.",
+      "Do not mutate the input list and keep all top-level types package-private."
+    ],
+    constraints: [
+      "Roll numbers are unique non-negative integers; scores are in 0..100.",
+      "Names contain no colon or vertical bar."
+    ],
+    examples: [
+      { input: 'RankBoard.format(Arrays.asList(new RankStudent(9, "Bea", 91), new RankStudent(3, "Ash", 96), new RankStudent(5, "Cal", 91)))', output: "1:3:Ash:96|2:5:Cal:91|3:9:Bea:91" },
+      { input: 'compare equal scores by roll number', output: "lower roll number ranks first" }
+    ],
+    hint: "Use Integer.compare rather than subtraction. Reverse only the score comparison, then compare roll numbers normally.",
+    starter: `import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass RankStudent /* implement Comparable<RankStudent> */ {\n    // Add rollNumber, name, score, getters, and compareTo().\n}\n\nclass RankBoard {\n    // Add format(List<RankStudent>) and sort a copy.\n}`,
+    checks: [
+      { test: /class\s+RankStudent\s+implements\s+Comparable\s*<\s*RankStudent\s*>/, message: "Make RankStudent implement Comparable<RankStudent>." },
+      { test: /private\s+int\s+rollNumber\s*;[\s\S]*private\s+String\s+name\s*;[\s\S]*private\s+int\s+score\s*;/, message: "Add private rollNumber, name, and score fields." },
+      { test: /public\s+RankStudent\s*\(\s*int\s+rollNumber\s*,\s*String\s+name\s*,\s*int\s+score\s*\)/, message: "Add the required RankStudent constructor." },
+      { test: /public\s+int\s+getRollNumber\s*\(\s*\)[\s\S]*public\s+String\s+getName\s*\(\s*\)[\s\S]*public\s+int\s+getScore\s*\(\s*\)/, message: "Add getters for the roll number, name, and score." },
+      { test: /public\s+int\s+compareTo\s*\(\s*RankStudent\s+other\s*\)/, message: "Implement public compareTo(RankStudent other)." },
+      { test: /compareTo\s*\([\s\S]*Integer\.compare\s*\(\s*other\.score\s*,\s*score\s*\)[\s\S]*Integer\.compare\s*\(\s*rollNumber\s*,\s*other\.rollNumber\s*\)/, message: "Sort scores descending and break ties with ascending roll number." },
+      { test: /class\s+RankBoard\b/, message: "Declare RankBoard." },
+      { test: /public\s+static\s+String\s+format\s*\(\s*List\s*<\s*RankStudent\s*>\s+students\s*\)/, message: "Add the required RankBoard.format(List<RankStudent>) method." },
+      { test: /new\s+ArrayList\s*<\s*>\s*\(\s*students\s*\)/, message: "Sort a new ArrayList copy instead of changing the caller's list." },
+      { test: /Collections\.sort\s*\(\s*[^)]*\)|\.sort\s*\(\s*\)/, message: "Sort the copied roster using RankStudent.compareTo()." },
+      { test: /int\s+rank\s*=\s*i\s*\+\s*1[\s\S]*rank\s*\+\s*":"[\s\S]*getRollNumber\s*\(\s*\)[\s\S]*getName\s*\(\s*\)[\s\S]*getScore\s*\(\s*\)/, message: "Format each result as rank:rollNumber:name:score." },
+      { test: /^\s*public\s+class\s+(?:RankStudent|RankBoard)\b/m, negate: true, message: "Keep RankStudent and RankBoard package-private." }
+    ],
+    solution: `import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass RankStudent implements Comparable<RankStudent> {\n    private int rollNumber;\n    private String name;\n    private int score;\n\n    public RankStudent(int rollNumber, String name, int score) {\n        this.rollNumber = rollNumber;\n        this.name = name;\n        this.score = score;\n    }\n\n    public int getRollNumber() {\n        return rollNumber;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public int getScore() {\n        return score;\n    }\n\n    @Override\n    public int compareTo(RankStudent other) {\n        int scoreOrder = Integer.compare(other.score, score);\n        if (scoreOrder != 0) {\n            return scoreOrder;\n        }\n        return Integer.compare(rollNumber, other.rollNumber);\n    }\n}\n\nclass RankBoard {\n    public static String format(List<RankStudent> students) {\n        List<RankStudent> ordered = new ArrayList<>(students);\n        Collections.sort(ordered);\n        StringBuilder result = new StringBuilder();\n        for (int i = 0; i < ordered.size(); i++) {\n            RankStudent student = ordered.get(i);\n            if (i > 0) {\n                result.append("|");\n            }\n                int rank = i + 1;\n            result.append(rank + ":")\n                .append(student.getRollNumber()).append(":")\n                .append(student.getName()).append(":")\n                .append(student.getScore());\n        }\n        return result.toString();\n    }\n}`
+  },
+  {
+    id: "OOP-316", difficulty: "Medium", points: 100,
+    topic: "Exceptions", title: "Library Loans: Safe Checkout",
+    tags: ["oop", "exceptions", "custom-exceptions", "encapsulation"],
+    prompt: "Implement a small library loan desk. A loan must have a valid duration and an available copy; rejected checkouts should use meaningful checked exceptions and must not alter the inventory.",
+    requirements: [
+      "Create checked LibraryException with a public String-message constructor.",
+      "Create InvalidLoanPeriodException extending LibraryException. Its constructor accepts days and reports the permitted 1..30-day range.",
+      "Create NoCopiesAvailableException extending LibraryException. Its constructor accepts a title and identifies the unavailable book.",
+      "Create package-private BookLoan with private title, totalCopies, and availableCopies fields. The constructor initializes both copy counts from its copies argument.",
+      "borrow(int days) throws LibraryException. Validate the loan period first; for valid days, throw NoCopiesAvailableException when none remain, otherwise decrement available copies.",
+      "returnCopy() restores at most one copy up to totalCopies; expose getAvailableCopies() and keep all top-level types package-private."
+    ],
+    constraints: [
+      "The initial copy count is non-negative.",
+      "Valid loan periods are from 1 through 30 inclusive."
+    ],
+    examples: [
+      { input: 'new BookLoan("Dune", 2); borrow(14); getAvailableCopies()', output: "1" },
+      { input: 'new BookLoan("CleanCode", 0); borrow(7)', output: "No copy available: CleanCode; copies remain 0" }
+    ],
+    hint: "Check days before checking inventory so invalid requests receive the same exception even when a title is out of stock.",
+    starter: `class LibraryException /* extend Exception */ {\n    // Add a message constructor.\n}\n\nclass InvalidLoanPeriodException /* extend LibraryException */ {\n    // Add a days constructor.\n}\n\nclass NoCopiesAvailableException /* extend LibraryException */ {\n    // Add a title constructor.\n}\n\nclass BookLoan {\n    // Add inventory, borrow(), returnCopy(), and getAvailableCopies().\n}`,
+    checks: [
+      { test: /class\s+LibraryException\s+extends\s+Exception/, message: "Make LibraryException extend Exception." },
+      { test: /public\s+LibraryException\s*\(\s*String\s+message\s*\)[\s\S]*?super\s*\(\s*message\s*\)/, message: "Forward the LibraryException message to its parent." },
+      { test: /class\s+InvalidLoanPeriodException\s+extends\s+LibraryException/, message: "Make InvalidLoanPeriodException extend LibraryException." },
+      { test: /public\s+InvalidLoanPeriodException\s*\(\s*int\s+days\s*\)[\s\S]*?"Loan period must be 1\.\.30 days: "\s*\+\s*days/, message: "Include the rejected duration in the invalid-period message." },
+      { test: /class\s+NoCopiesAvailableException\s+extends\s+LibraryException/, message: "Make NoCopiesAvailableException extend LibraryException." },
+      { test: /public\s+NoCopiesAvailableException\s*\(\s*String\s+title\s*\)[\s\S]*?"No copy available: "\s*\+\s*title/, message: "Identify the unavailable title in the no-copies message." },
+      { test: /private\s+String\s+title\s*;[\s\S]*private\s+int\s+totalCopies\s*;[\s\S]*private\s+int\s+availableCopies\s*;/, message: "Keep title and both copy counts private in BookLoan." },
+      { test: /public\s+BookLoan\s*\(\s*String\s+title\s*,\s*int\s+copies\s*\)[\s\S]*availableCopies\s*=\s*copies/, message: "Initialize available copies from the constructor argument." },
+      { test: /public\s+void\s+borrow\s*\(\s*int\s+days\s*\)\s*throws\s+LibraryException/, message: "Declare borrow(int days) with the checked LibraryException." },
+      { test: /borrow\s*\([\s\S]*?if\s*\(\s*days\s*<\s*1\s*\|\|\s*days\s*>\s*30\s*\)[\s\S]*?throw\s+new\s+InvalidLoanPeriodException\s*\(\s*days\s*\)[\s\S]*?if\s*\(\s*availableCopies\s*==\s*0\s*\)[\s\S]*?throw\s+new\s+NoCopiesAvailableException\s*\(\s*title\s*\)[\s\S]*?availableCopies\s*--/, message: "Check loan duration before inventory, then decrement only for a valid checkout." },
+      { test: /public\s+void\s+returnCopy\s*\(\s*\)[\s\S]*availableCopies\s*<\s*totalCopies[\s\S]*availableCopies\s*\+\+/, message: "Restore no more than one copy, and never exceed totalCopies." },
+      { test: /public\s+int\s+getAvailableCopies\s*\(\s*\)/, message: "Add getAvailableCopies() for checking the inventory." },
+      { test: /^\s*public\s+class\s+(?:LibraryException|InvalidLoanPeriodException|NoCopiesAvailableException|BookLoan)\b/m, negate: true, message: "Keep all library types package-private." }
+    ],
+    solution: `class LibraryException extends Exception {\n    public LibraryException(String message) {\n        super(message);\n    }\n}\n\nclass InvalidLoanPeriodException extends LibraryException {\n    public InvalidLoanPeriodException(int days) {\n        super("Loan period must be 1..30 days: " + days);\n    }\n}\n\nclass NoCopiesAvailableException extends LibraryException {\n    public NoCopiesAvailableException(String title) {\n        super("No copy available: " + title);\n    }\n}\n\nclass BookLoan {\n    private String title;\n    private int totalCopies;\n    private int availableCopies;\n\n    public BookLoan(String title, int copies) {\n        this.title = title;\n        this.totalCopies = copies;\n        this.availableCopies = copies;\n    }\n\n    public void borrow(int days) throws LibraryException {\n        if (days < 1 || days > 30) {\n            throw new InvalidLoanPeriodException(days);\n        }\n        if (availableCopies == 0) {\n            throw new NoCopiesAvailableException(title);\n        }\n        availableCopies--;\n    }\n\n    public void returnCopy() {\n        if (availableCopies < totalCopies) {\n            availableCopies++;\n        }\n    }\n\n    public int getAvailableCopies() {\n        return availableCopies;\n    }\n}`
   }
 ];
 
@@ -540,7 +752,10 @@ function renderExam() {
       </div>`;
   document.getElementById("exit-exam").addEventListener("click", () => renderScreen(practiceOrigin));
   document.getElementById("previous").addEventListener("click", () => move(-1));
-  document.getElementById("next").addEventListener("click", () => move(1));
+  document.getElementById("next").addEventListener("click", () => {
+    if (current === total - 1) finishExam();
+    else move(1);
+  });
   document.querySelectorAll(".nav-number").forEach((button) => {
     button.addEventListener("click", () => { current = Number(button.dataset.index); renderExam(); });
   });

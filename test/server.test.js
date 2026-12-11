@@ -23,7 +23,7 @@ test("provides unique runnable cases for all coding challenges", () => {
   const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   const appChallengeIds = new Set(Array.from(appSource.matchAll(/id:\s*"(OOP-\d+)"/g), (match) => match[1]));
   const testIds = Object.values(challengeTests).flatMap((challenge) => challenge.cases.map((testCase) => testCase.id));
-  assert.equal(challengeIds.length, 7);
+  assert.equal(challengeIds.length, 12);
   assert.ok(challengeIds.every((id) => appChallengeIds.has(id)));
   assert.equal(testIds.length, new Set(testIds).size);
   assert.ok(Object.values(challengeTests).every((challenge) => challenge.cases.length > 0));

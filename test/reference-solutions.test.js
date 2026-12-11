@@ -39,3 +39,12 @@ test("reference solutions pass their compiled Java test cases", { skip: hasJdk ?
   assert.equal(failedTests.cases[0].actual, "24");
   assert.equal(failedTests.cases[2].passed, true);
 });
+
+test("reference solutions satisfy every structural requirement", () => {
+  for (const challenge of context.referenceChallenges) {
+    const misses = challenge.checks.filter((check) =>
+      check.negate ? check.test.test(challenge.solution) : !check.test.test(challenge.solution)
+    ).map((check) => check.message);
+    assert.equal(misses.length, 0, `${challenge.id} reference solution missed structural checks: ${misses.join("; ")}`);
+  }
+});
