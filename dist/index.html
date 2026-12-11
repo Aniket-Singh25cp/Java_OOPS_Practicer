@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1118">
+  <meta name="description" content="Practice Java object-oriented programming with local compile-and-run coding tests, MCQs, and detailed answer reviews.">
+  <title>OOPs Lab — Java practice studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" id="brand-home" aria-label="OOPs Lab dashboard">
+        <span class="brand-mark">O</span>
+        <span class="brand-name">OOPs<span>Lab</span></span>
+      </a>
+      <div class="sidebar-section-label">STUDY SPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-screen="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button class="nav-link" data-screen="library"><span class="nav-icon">▤</span><span>Problem library</span><span class="nav-count" id="library-count">22</span></button>
+        <button class="nav-link" data-screen="mcq-library"><span class="nav-icon">◉</span><span>MCQ arena</span></button>
+        <button class="nav-link" data-screen="coding-library"><span class="nav-icon">&lt;/&gt;</span><span>Coding lab</span></button>
+        <button class="nav-link" data-screen="progress"><span class="nav-icon">↗</span><span>My progress</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note-icon">✳</div>
+        <div class="sidebar-note-title">Small steps. Strong concepts.</div>
+        <p>Practice a little every day and make Java OOPs second nature.</p>
+        <div class="sidebar-local"><span class="status-dot"></span> Saved on this device</div>
+      </div>
+      <div class="sidebar-profile">
+        <span class="profile-avatar">J</span>
+        <span><strong>Java learner</strong><small>Personal workspace</small></span>
+        <span class="profile-more">···</span>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-title">
+          <div><div class="header-kicker">JAVA OOPs / LEARNING SPACE</div><div class="header-context" id="header-context">Overview</div></div>
+        </div>
+        <div class="topbar-actions">
+          <div class="sync-state"><span class="status-dot"></span><span>Progress saved locally</span></div>
+          <span class="topbar-divider"></span>
+          <span class="topbar-date">Practice at your pace</span>
+          <span class="topbar-avatar">J</span>
+        </div>
+      </header>
+      <main id="app"></main>
+      <footer class="footer"><span>OOPs Lab <i>·</i> Java practice studio</span><span>Built for understanding, not memorizing.</span></footer>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

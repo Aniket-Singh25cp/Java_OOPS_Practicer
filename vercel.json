@@ -1,0 +1,29 @@
+{
+  "builds": [
+    {
+      "src": "api/run-tests.js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 45
+      }
+    },
+    {
+      "src": "dist/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/run-tests.js"
+    },
+    {
+      "src": "/",
+      "dest": "/dist/index.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/dist/$1"
+    }
+  ]
+}
